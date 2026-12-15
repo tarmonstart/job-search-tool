@@ -1,0 +1,46 @@
+name: Collect jobs
+
+# Twice a day. GitHub cron is UTC: 05:15 / 12:15 UTC is 07:15 / 14:15 in Rīga
+# in winter, 08:15 / 15:15 in summer. Scheduled runs can start a little late.
+# The Google Sheet checks for new data every hour, so it picks each run up
+# within the hour.
+on:
+  schedule:
+    - cron: "15 5 * * *"
+    - cron: "15 12 * * *"
+  workflow_dispatch: {}          # the "Run workflow" button, for a manual refresh
+
+permissions:
+  contents: write                # to commit out/jobs.json and the caches back
+
+concurrency:
+  group: crawl
+  cancel-in-progress: false      # never kill a run mid-crawl
+
+jobs:
+  crawl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45          # the very first run reads every ad (~15-25 min); later runs ~3-5 min
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22       # no dependencies to install — plain Node
+
+      - name: Collect jobs from cv.lv, cvmarket.lv and ss.lv
+        run: node find-jobs.js
+
+      # The caches stop the next run re-reading ads it already knows, and
+      # out/jobs.json is what the Google Sheet reads. A runner is wiped after
+      # every run, so they live in the repo.
+      - name: Save results
+        run: |
+          git config user.name "jobs-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- out/jobs.json out/jobs.csv state/cache.json state/companies.json
+          git diff --cached --quiet || git commit -m "jobs: crawl $(date -u '+%Y-%m-%d %H:%M') UTC"
+          git pull --rebase -X theirs origin main
+          git push
