@@ -85,6 +85,9 @@ async function main() {
   for (const j of raw) {
     const c = classify(j);
     if (!c.keep) { reasons[c.reason] = (reasons[c.reason] || 0) + 1; continue; }
+    // Agencies leave "evergreen" ads up for years: say so.
+    const age = j.published ? (Date.now() - Date.parse(j.published)) / 864e5 : 0;
+    if (age > 90) c.flags.push(`First posted ${Math.round(age / 30)} months ago: check it is still open`);
     const row = toRow(j, c);
     const k = dedupeKey(j, c);
     const prev = kept.get(k);
