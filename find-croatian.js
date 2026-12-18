@@ -31,7 +31,8 @@ function toRow(j, c) {
     title: j.title,
     company: j.company || "(not named)",
     category: categorize(j.title, j.category),
-    location: j.location || (j.countries || []).join(", "),
+    // Abroad: where the job is (Workable lists the countries it hires from instead).
+    location: c.track === "hr2" ? c.workFrom.replace(/\s*\(.*\)$/, "") : j.location || (j.countries || []).join(", "),
     remote: j.workplace === "remote" && c.track === "hr1" ? "Remote" : c.track === "hr2" ? "On-site abroad" : j.workplace,
     workFrom: c.workFrom,
     workTime: j.workTime || "",
@@ -95,7 +96,7 @@ async function main() {
       prev.adsCount++;
       if (row.url !== prev.url && prev.alsoOn.length < 5) prev.alsoOn.push(row.url);
       // "Hiring from" lists add up across the country duplicates.
-      if (row.location && !prev.location.includes(row.location)) prev.location = (prev.location + ", " + row.location).slice(0, 200);
+      if (prev.tier === "hr1" && row.location && !prev.location.includes(row.location)) prev.location = (prev.location + ", " + row.location).slice(0, 200);
       continue;
     }
     kept.set(k, row);
