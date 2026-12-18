@@ -16,12 +16,15 @@ var TABS = {
   t1: '🇬🇧 English only',
   t2: '🇬🇧+🇱🇻 Latvian a plus',
   t3: '🇱🇻 Latvian required',
+  hr1: '🇭🇷 Croatian · from Latvia',
+  hr2: '🇭🇷 Croatian · move abroad',
   apps: '📋 My applications',
   companies: '🏢 Companies & contacts',
   archive: '🗄 Archive',
   about: 'ℹ️ About',
 };
-var JOB_TABS = ['t1', 't2', 't3', 'apps', 'archive'];
+var JOB_TABS = ['t1', 't2', 't3', 'hr1', 'hr2', 'apps', 'archive'];
+var LIST_TABS = ['t1', 't2', 't3', 'hr1', 'hr2'];
 
 var STATUSES = ['New', 'Interested', 'Applied', 'Interview', 'Offer', 'Rejected', 'Not for me'];
 var APPLIED = { Applied: 1, Interview: 1, Offer: 1, Rejected: 1 };
@@ -35,9 +38,11 @@ var COLS = [
   ['salary', 'Salary', 150],
   ['location', 'Location', 130],
   ['remote', 'On-site / remote', 95],
+  ['workFrom', 'Work from', 150],
   ['english', 'English', 90],
   ['latvian', 'Latvian', 90],
   ['russian', 'Russian', 90],
+  ['croatian', 'Croatian', 100],
   ['check', '⚠ Check', 150],
   ['contactName', 'Contact person', 140],
   ['contactEmail', 'Email', 200],
@@ -180,18 +185,23 @@ function sync_(force) {
   var lock = LockService.getDocumentLock();
   if (!lock.tryLock(30000)) return 'Another update is running — try again in a minute.';
   try {
-    var payload = fetchPayload_();
+    var payload = fetchPayload_('out/jobs.json');
+    // The Croatian list is optional: if it cannot be read, its tabs stay as they are.
+    var hr = null;
+    try { hr = fetchPayload_('out/croatian.json'); } catch (e) { console.warn('croatian.json: ' + e.message); }
+    var stamp = payload.generatedAt + '|' + (hr ? hr.generatedAt : '-');
     var props = PropertiesService.getDocumentProperties();
-    if (!force && props.getProperty('LAST_GENERATED') === payload.generatedAt) return 'Already up to date.';
+    if (!force && props.getProperty('LAST_GENERATED') === stamp) return 'Already up to date.';
     if (!payload.jobs || !payload.jobs.length) return 'The crawler returned no jobs — the sheet was left as it was.';
     // Read the rows first: ensureTabs_ may rewrite headers of an older layout.
     var existing = readExisting_();
     ensureTabs_();
-    var n = writeJobs_(payload, existing);
+    var n = writeJobs_(payload, existing, hr);
     writeCompanies_(payload);
-    writeAbout_(payload, n);
-    props.setProperty('LAST_GENERATED', payload.generatedAt);
-    return 'Updated: ' + n.newJobs + ' new job' + (n.newJobs === 1 ? '' : 's') + ', ' + payload.jobs.length + ' open in total.';
+    writeAbout_(payload, n, hr);
+    props.setProperty('LAST_GENERATED', stamp);
+    var total = payload.jobs.length + (hr ? hr.jobs.length : 0);
+    return 'Updated: ' + n.newJobs + ' new job' + (n.newJobs === 1 ? '' : 's') + ', ' + total + ' open in total.';
   } catch (err) {
     console.error(err);
     return 'Could not update: ' + err.message;
@@ -200,17 +210,17 @@ function sync_(force) {
   }
 }
 
-function fetchPayload_() {
+function fetchPayload_(file) {
   var props = PropertiesService.getDocumentProperties();
   var repo = props.getProperty('REPO');
   if (!repo) throw new Error('No data source yet: use 🔎 Job finder → Set up.');
   var headers = { Accept: 'application/vnd.github.raw+json', 'X-GitHub-Api-Version': '2022-11-28' };
   var token = props.getProperty('TOKEN');
   if (token) headers.Authorization = 'Bearer ' + token;
-  var url = 'https://api.github.com/repos/' + repo + '/contents/out/jobs.json?ref=main';
+  var url = 'https://api.github.com/repos/' + repo + '/contents/' + file + '?ref=main';
   var res = UrlFetchApp.fetch(url, { headers: headers, muteHttpExceptions: true });
   var code = res.getResponseCode();
-  if (code === 404) throw new Error('jobs.json not found in ' + repo + ' (wrong name, private repo without a token, or the crawler has not run yet).');
+  if (code === 404) throw new Error(file + ' not found in ' + repo + ' (wrong name, private repo without a token, or the crawler has not run yet).');
   if (code === 401 || code === 403) throw new Error('GitHub refused the token (' + code + '). Make a new one and run Set up again.');
   if (code !== 200) throw new Error('GitHub answered ' + code + '.');
   return JSON.parse(res.getContentText('UTF-8'));
@@ -249,13 +259,16 @@ function readExisting_() {
   return map;
 }
 
-function writeJobs_(payload, existing) {
+function writeJobs_(payload, existing, hr) {
   var today = Utilities.formatDate(new Date(), 'Europe/Riga', 'yyyy-MM-dd');
-  var rows = { t1: [], t2: [], t3: [], apps: [], archive: [] };
+  var rows = { t1: [], t2: [], t3: [], hr1: [], hr2: [], apps: [], archive: [] };
   var seen = {};
   var newJobs = 0;
+  var jobs = payload.jobs.concat(hr ? hr.jobs : []);
+  var sources = {};
+  [payload, hr].forEach(function (p) { if (p) Object.keys(p.sources || {}).forEach(function (s) { sources[s] = p.sources[s]; }); });
 
-  payload.jobs.forEach(function (j) {
+  jobs.forEach(function (j) {
     seen[j.id] = 1;
     var old = existing[j.id];
     var cells = jobCells_(j);
@@ -269,19 +282,21 @@ function writeJobs_(payload, existing) {
       cells[C.found] = today;
       newJobs++;
     }
-    var dest = APPLIED[cells[C.status]] ? 'apps' : 't' + j.tier;
+    var dest = APPLIED[cells[C.status]] ? 'apps' : typeof j.tier === 'number' ? 't' + j.tier : j.tier;
     rows[dest].push(cells);
   });
 
   // Jobs no longer online.
   var failedSources = {};
-  Object.keys(payload.sources || {}).forEach(function (s) { if (!payload.sources[s].ok) failedSources[s] = 1; });
+  Object.keys(sources).forEach(function (s) { if (!sources[s].ok) failedSources[s] = 1; });
   Object.keys(existing).forEach(function (id) {
     if (seen[id]) return;
     var old = existing[id];
     var cells = old.cells.slice();
     // A site that failed this run: keep its jobs where they were.
     if (failedSources[cells[C.source]] && old.tab !== 'archive') { rows[old.tab].push(cells); return; }
+    // The Croatian list could not be read this time: keep its rows.
+    if (!hr && /^'?hr/.test(String(cells[C.id])) && old.tab !== 'archive') { rows[old.tab].push(cells); return; }
     var gone = /removed from the site on (\d{4}-\d{2}-\d{2})/i.exec(String(cells[C.check]));
     var goneDate = gone ? gone[1] : today;
     if (!gone) cells[C.check] = 'Ad removed from the site on ' + today + (cells[C.check] ? '; ' + cells[C.check] : '');
@@ -301,12 +316,12 @@ function writeJobs_(payload, existing) {
     return f || dateStr_(b[C.posted]).localeCompare(dateStr_(a[C.posted])) ||
       String(a[C.company]).localeCompare(String(b[C.company])) || String(a[C.id]).localeCompare(String(b[C.id]));
   };
-  ['t1', 't2', 't3'].forEach(function (k) { rows[k].sort(byFound); });
+  LIST_TABS.forEach(function (k) { rows[k].sort(byFound); });
   rows.apps.sort(function (a, b) { return dateStr_(b[C.appliedOn]).localeCompare(dateStr_(a[C.appliedOn])); });
   rows.archive.sort(function (a, b) { return String(b[C.check]).localeCompare(String(a[C.check])); });
 
   Object.keys(rows).forEach(function (k) { writeRows_(tab_(k), rows[k], NCOL); });
-  return { newJobs: newJobs, t1: rows.t1.length, t2: rows.t2.length, t3: rows.t3.length, apps: rows.apps.length, archive: rows.archive.length };
+  return { newJobs: newJobs, t1: rows.t1.length, t2: rows.t2.length, t3: rows.t3.length, hr1: rows.hr1.length, hr2: rows.hr2.length, apps: rows.apps.length, archive: rows.archive.length };
 }
 
 function jobCells_(j) {
@@ -317,6 +332,8 @@ function jobCells_(j) {
   c[C.salary] = salaryText_(j);
   c[C.location] = txt_(j.location);
   c[C.remote] = txt_(j.remote);
+  c[C.workFrom] = txt_(j.workFrom);
+  c[C.croatian] = txt_(j.croatian);
   c[C.english] = txt_(j.english + (j.englishWorking ? ' (working language)' : ''));
   c[C.latvian] = txt_(j.latvian);
   c[C.russian] = txt_(j.russian);
@@ -346,6 +363,7 @@ function jobCells_(j) {
 }
 
 function salaryText_(j) {
+  if (j.salaryText) return j.salaryText;
   if (j.salaryFrom == null && j.salaryTo == null) return 'Not stated';
   var f = function (n) { return n == null ? '' : '€' + (n % 1 ? n.toFixed(2) : n.toLocaleString('en-US')); };
   var range = j.salaryFrom != null && j.salaryTo != null ? f(j.salaryFrom) + '–' + f(j.salaryTo).replace('€', '')
@@ -397,7 +415,30 @@ function categoryCounts_(payload) {
   });
 }
 
-function writeAbout_(payload, n) {
+// The Croatian part of the About tab.
+function croatianAbout_(hr, n) {
+  var lines = [['', ''], ['Croatian-speaker jobs', '']];
+  if (!hr) return lines.concat([['   Not available', 'The Croatian list could not be read this time; its tabs were left as they were.']]);
+  var when = Utilities.formatDate(new Date(hr.generatedAt), 'Europe/Riga', 'yyyy-MM-dd HH:mm');
+  lines.push(['   Last collected', when + ' (Rīga time)']);
+  Object.keys(hr.sources || {}).forEach(function (s) {
+    var x = hr.sources[s];
+    lines.push(['   ' + s, x.ok ? x.ads + ' ads read, ' + x.kept + ' kept' : 'FAILED this run, its jobs were kept as they were']);
+  });
+  lines.push(['   🇭🇷 Croatian · from Latvia', n.hr1]);
+  lines.push(['   🇭🇷 Croatian · move abroad', n.hr2]);
+  var dropped = hr.counts && hr.counts.dropped || {};
+  Object.keys(dropped).sort(function (a, b) { return dropped[b] - dropped[a]; }).forEach(function (r) {
+    lines.push(['   Left out: ' + r, dropped[r]]);
+  });
+  return lines.concat([
+    ['🇭🇷 Croatian · from Latvia', 'Croatian is a working language, the job is remote, and Latvia is allowed: no country limit, or the EU / Europe / anywhere. Remote jobs from Croatian employers that do not say whether you can work from abroad are marked ⚠: ask before applying.'],
+    ['🇭🇷 Croatian · move abroad', 'Croatian and English are both asked for, and the job is in another country (often Greece, Bulgaria or Romania). "relocation help" means the ad offers flights, housing or a relocation package. Most of these come through recruitment agencies, and one job is often posted many times; those copies are merged into one row.'],
+    ['Left out', 'Jobs where Croatian is only a country in a list, remote jobs only for people living in Croatia or another single country, hybrid and on-site jobs in Croatia, and jobs done in another language (for example German support).'],
+  ]);
+}
+
+function writeAbout_(payload, n, hr) {
   var sh = tab_('about');
   sh.clear();
   var when = Utilities.formatDate(new Date(payload.generatedAt), 'Europe/Riga', 'yyyy-MM-dd HH:mm');
@@ -423,7 +464,7 @@ function writeAbout_(payload, n) {
     ['   🗄 Archive', n.archive],
     ['', ''],
     ['Jobs per category', ''],
-  ].concat(categoryCounts_(payload)).concat([
+  ].concat(categoryCounts_(payload)).concat(croatianAbout_(hr, n)).concat([
     ['', ''],
     ['How jobs are sorted into tabs', ''],
     ['🇬🇧 English only', 'The ad is in English, or English is the working language, and Latvian/Russian are not asked for (or are "not required").'],
@@ -453,7 +494,7 @@ function writeAbout_(payload, n) {
 
 function ensureTabs_() {
   var ss = SpreadsheetApp.getActive();
-  var order = ['t1', 't2', 't3', 'apps', 'companies', 'archive', 'about'];
+  var order = ['t1', 't2', 't3', 'hr1', 'hr2', 'apps', 'companies', 'archive', 'about'];
   order.forEach(function (k, i) {
     var sh = ss.getSheetByName(TABS[k]);
     if (!sh) {

@@ -63,6 +63,16 @@ When it's unsure, the job goes in the more English-friendly tab with a ⚠ note,
 nothing good gets buried. Examples: an ad that is only an image, or an ad written
 in Latvian that wants English but says nothing about Latvian.
 
+## Croatian-speaker jobs
+
+`find-croatian.js` looks for jobs that need **Croatian** and that someone living in Latvia can actually take. It reads himalayas.app, Workable's job search, EURES (europa.eu, vacancies that require Croatian) and mojposao.hr (remote jobs only). The filter (`lib/croatian/classify.js`) is strict:
+
+- **🇭🇷 Croatian · from Latvia:** Croatian is a working language, the job is remote, and Latvia is allowed (no country limit, or the EU / Europe / anywhere). Remote jobs from Croatian employers that don't say whether you can work from abroad are marked ⚠.
+- **🇭🇷 Croatian · move abroad:** Croatian *and* English are asked for and the job is in another country, usually Greece, Bulgaria or Romania. "Relocation help" means the ad offers flights, housing or a relocation package. The same job re-posted by several agencies or for several countries becomes one row.
+- **Left out** (counted on the About tab with the reason): Croatian only as a country in a list, remote jobs only for people living in Croatia or another single country, hybrid or on-site jobs in Croatia, hands-on jobs mislabelled "remote", and jobs done in another language (e.g. German support).
+
+It runs right after `find-jobs.js` in the same GitHub job and writes `out/croatian.json`; `state/mojposao.json` remembers which mojposao.hr jobs were already checked.
+
 ## Files
 
 ```
