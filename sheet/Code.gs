@@ -238,8 +238,11 @@ function readExisting_() {
         // Text read back has lost its protective apostrophe: add it again.
         return forms[i][j] || retext_(vals[i][j]);
       });
-      var id = String(cells[C.id] || '');
+      var id = String(cells[C.id] || '').replace(/^'/, '');
       if (!id) continue;
+      // An id Sheets stored as a number has lost its leading zeros.
+      if (/^\d+$/.test(id) && id.length < 10) id = ('0000000000' + id).slice(-10);
+      cells[C.id] = "'" + id;
       map[id] = { tab: k, cells: cells };
     }
   });
@@ -338,7 +341,7 @@ function jobCells_(j) {
   c[C.summary] = txt_(j.summary);
   c[C.salaryFrom] = j.salaryPeriod === 'month' && j.salaryFrom ? j.salaryFrom : '';
   c[C.source] = txt_(j.source);
-  c[C.id] = j.id;
+  c[C.id] = "'" + j.id; // always text: some ids look like numbers (0720669002)
   return c;
 }
 
