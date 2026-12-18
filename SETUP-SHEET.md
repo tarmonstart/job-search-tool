@@ -1,24 +1,21 @@
-# Setting up the Google Sheet (about 10 minutes, once)
+# Setting up the Google Sheet (about 5 minutes, once)
 
 The crawler runs on GitHub twice a day and saves the jobs into this repository
 (`out/jobs.json`). A small script inside your Google Sheet picks that file up
 every hour and fills the tabs. You do this setup once.
 
-## 1. Make a GitHub token (only because the repository is private)
+## 1. GitHub token: skip this (the repository is public)
 
-The sheet needs permission to read one file from this private repository.
+The sheet reads `out/jobs.json` straight from this repository. While the
+repository is **public**, it needs no token: go on to step 2.
 
-1. On GitHub: your profile picture → **Settings** → **Developer settings** →
-   **Personal access tokens** → **Fine-grained tokens** → **Generate new token**.
-2. **Token name:** `job sheet`. **Expiration:** 1 year (or longer if offered).
-3. **Repository access:** *Only select repositories* → pick **job-search-tool**.
-4. **Permissions** → *Repository permissions* → **Contents: Read-only**.
-   Nothing else.
-5. **Generate token** and copy it (it starts with `github_pat_`). Keep the tab
-   open; you paste it in step 3.
-
-This token can only *read* this one repository. It can't change anything, and it
-can't see your other repositories.
+Only if you later make the repository **private**, the sheet needs permission:
+on GitHub, your profile picture → **Settings** → **Developer settings** →
+**Personal access tokens** → **Fine-grained tokens** → **Generate new token**.
+Pick *Only select repositories* → **job-search-tool**, and under *Repository
+permissions* give only **Contents: Read-only**. Then run
+**🔎 Job finder → Set up / change data source** in the sheet and paste the token
+(it starts with `github_pat_`).
 
 ## 2. Make the sheet and paste the script
 
@@ -40,7 +37,7 @@ can't see your other repositories.
 Switch back to the **sheet** tab; two boxes appear there:
 
 1. **Repository:** `tarmonstart/job-search-tool` → OK
-2. **Token:** paste the `github_pat_…` token → OK
+2. **Token:** leave it empty → OK (the repository is public)
 
 The tabs are created and filled with jobs (this takes up to a minute). Done.
 
@@ -63,7 +60,8 @@ The tabs are created and filled with jobs (this takes up to a minute). Done.
 
 - **"jobs.json not found"**: the crawler hasn't finished its first run yet, or the
   repository name is mistyped. Run *Set up / change data source* again.
-- **"GitHub refused the token"**: the token expired or was made for the wrong
-  repository. Make a new one (step 1) and run *Set up* again; it replaces the old one.
+- **"GitHub refused the token"**: only possible with a private repository. The
+  token expired or was made for the wrong repository: make a new one (step 1) and
+  run *Set up* again; it replaces the old one.
 - **Nothing new for days**: on GitHub, open the repository → **Actions** →
   *Collect jobs* to see whether the runs are failing.
