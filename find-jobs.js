@@ -13,6 +13,7 @@ const path = require("path");
 const cacheMod = require("./lib/cache");
 const { dedupe } = require("./lib/dedupe");
 const companies = require("./lib/companies");
+const { categorize, CATEGORIES } = require("./lib/category");
 
 const SOURCES = {
   "cv.lv": require("./lib/sources/cvlv"),
@@ -62,6 +63,7 @@ async function main() {
   wanted.sort((a, b) => a.tier - b.tier || (b.published || "").localeCompare(a.published || ""));
   const payload = {
     generatedAt: new Date().toISOString(),
+    categories: CATEGORIES,
     sources: sourceStats,
     counts,
     jobs: wanted.map(row),
@@ -85,7 +87,7 @@ function row(j) {
     title: j.title,
     company: j.company,
     companyKey: require("./lib/text").normKey(j.company),
-    category: j.category || "",
+    category: categorize(j.title, j.category),
     location: j.location || "",
     address: j.address || "",
     remote: j.remote || "",

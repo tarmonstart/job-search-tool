@@ -31,6 +31,7 @@ var COLS = [
   ['status', 'Status', 95, true],
   ['title', 'Job title', 260],
   ['company', 'Company', 170],
+  ['category', 'Category', 170],
   ['salary', 'Salary', 150],
   ['location', 'Location', 130],
   ['remote', 'On-site / remote', 95],
@@ -50,7 +51,6 @@ var COLS = [
   ['deadline', 'Deadline', 85],
   ['englishLevel', 'English level', 90],
   ['quote', 'What the ad says about languages', 320],
-  ['category', 'Field', 150],
   ['workTime', 'Work time', 110],
   ['contactSource', 'Contact found in', 110],
   ['otherContacts', 'Other contacts in the ad', 170],
@@ -184,8 +184,10 @@ function sync_(force) {
     var props = PropertiesService.getDocumentProperties();
     if (!force && props.getProperty('LAST_GENERATED') === payload.generatedAt) return 'Already up to date.';
     if (!payload.jobs || !payload.jobs.length) return 'The crawler returned no jobs — the sheet was left as it was.';
+    // Read the rows first: ensureTabs_ may rewrite headers of an older layout.
+    var existing = readExisting_();
     ensureTabs_();
-    var n = writeJobs_(payload);
+    var n = writeJobs_(payload, existing);
     writeCompanies_(payload);
     writeAbout_(payload, n);
     props.setProperty('LAST_GENERATED', payload.generatedAt);
@@ -218,28 +220,34 @@ function fetchPayload_() {
 function readExisting_() {
   var map = {};
   JOB_TABS.forEach(function (k) {
-    var sh = tab_(k);
+    var sh = SpreadsheetApp.getActive().getSheetByName(TABS[k]);
+    if (!sh) return;
     var last = sh.getLastRow();
     if (last < 2) return;
-    var range = sh.getRange(2, 1, last - 1, NCOL);
+    // Columns are matched by their header, so a sheet made with an older
+    // column layout is read correctly (and rewritten in the current one).
+    var width = sh.getLastColumn();
+    var headers = sh.getRange(1, 1, 1, width).getValues()[0];
+    var srcCol = COLS.map(function (c) { return headers.indexOf(c[1]); });
+    var range = sh.getRange(2, 1, last - 1, width);
     var vals = range.getValues();
     var forms = range.getFormulas();
     for (var i = 0; i < vals.length; i++) {
-      var id = String(vals[i][C.id] || '');
-      if (!id) continue;
-      map[id] = {
-        tab: k,
+      var cells = srcCol.map(function (j) {
+        if (j < 0) return '';
         // Text read back has lost its protective apostrophe: add it again.
-        cells: vals[i].map(function (v, j) { return forms[i][j] || retext_(v); }),
-      };
+        return forms[i][j] || retext_(vals[i][j]);
+      });
+      var id = String(cells[C.id] || '');
+      if (!id) continue;
+      map[id] = { tab: k, cells: cells };
     }
   });
   return map;
 }
 
-function writeJobs_(payload) {
+function writeJobs_(payload, existing) {
   var today = Utilities.formatDate(new Date(), 'Europe/Riga', 'yyyy-MM-dd');
-  var existing = readExisting_();
   var rows = { t1: [], t2: [], t3: [], apps: [], archive: [] };
   var seen = {};
   var newJobs = 0;
@@ -376,6 +384,16 @@ function writeCompanies_(payload) {
   writeRows_(sh, rows, n);
 }
 
+// "   IT & software  ·  218" lines, in the crawler's category order.
+function categoryCounts_(payload) {
+  var count = {};
+  payload.jobs.forEach(function (j) { count[j.category] = (count[j.category] || 0) + 1; });
+  var order = payload.categories || Object.keys(count).sort();
+  return order.filter(function (c) { return count[c]; }).map(function (c) {
+    return ['   ' + c, count[c]];
+  });
+}
+
 function writeAbout_(payload, n) {
   var sh = tab_('about');
   sh.clear();
@@ -401,6 +419,9 @@ function writeAbout_(payload, n) {
     ['   📋 My applications', n.apps],
     ['   🗄 Archive', n.archive],
     ['', ''],
+    ['Jobs per category', ''],
+  ].concat(categoryCounts_(payload)).concat([
+    ['', ''],
     ['How jobs are sorted into tabs', ''],
     ['🇬🇧 English only', 'The ad is in English, or English is the working language, and Latvian/Russian are not asked for (or are "not required").'],
     ['🇬🇧+🇱🇻 Latvian a plus', 'English is wanted and Latvian or Russian is "an advantage" / "nice to have". Also: ads written only in Latvian that ask for English but say nothing about Latvian (marked ⚠).'],
@@ -413,7 +434,8 @@ function writeAbout_(payload, n) {
     ['', 'Setting Applied, Interview, Offer or Rejected moves the job to 📋 My applications at once and fills in "Applied on".'],
     ['Ads that disappear', 'Go to 🗄 Archive (kept 60 days; for ever if it has a note). Jobs you applied to stay in My applications, marked "Ad removed".'],
     ['Updates', 'The crawler runs twice a day on GitHub; this sheet checks for new data every hour. 🔎 Job finder → Refresh now forces it.'],
-  ]);
+    ['Category', 'Every job has exactly one, chosen from its title (English, Latvian or Russian) and, if that is unclear, from the job site\'s own category. Filter the Category column (▼) to see one field.'],
+  ]));
   sh.getRange(1, 1, lines.length, 2).setValues(lines);
   sh.getRange('A1').setFontSize(16).setFontWeight('bold');
   sh.getRange(1, 1, lines.length, 1).setFontWeight('bold');
@@ -435,6 +457,15 @@ function ensureTabs_() {
       sh = ss.insertSheet(TABS[k], i);
       if (k === 'companies') formatTab_(sh, COMPANY_COLS, false);
       else if (k !== 'about') formatTab_(sh, COLS, true);
+    } else if (k !== 'about') {
+      // A tab with an older column layout: redo its headers and formatting.
+      var cols = k === 'companies' ? COMPANY_COLS : COLS;
+      var have = sh.getRange(1, 1, 1, Math.max(1, sh.getLastColumn())).getValues()[0].join('|');
+      var want = cols.map(function (c) { return c[1]; }).join('|');
+      if (have !== want) {
+        sh.showColumns(1, sh.getMaxColumns());
+        formatTab_(sh, cols, k !== 'companies');
+      }
     }
   });
   // Remove the empty default "Sheet1" once our tabs exist.
