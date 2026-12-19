@@ -14,7 +14,7 @@ on GitHub, your profile picture → **Settings** → **Developer settings** →
 **Personal access tokens** → **Fine-grained tokens** → **Generate new token**.
 Pick *Only select repositories* → **job-search-tool**, and under *Repository
 permissions* give only **Contents: Read-only**. Then run
-**🔎 Job finder → Set up / change data source** in the sheet and paste the token
+**🔎 Job finder → Change data source** in the sheet and paste the token
 (it starts with `github_pat_`).
 
 ## 2. Make the sheet and paste the script
@@ -32,14 +32,14 @@ permissions* give only **Contents: Read-only**. Then run
    It asks to edit this spreadsheet, fetch the jobs file from GitHub and run
    on a timer.)
 
-## 3. Answer the two questions
+## 3. Wait for it to finish
 
-Switch back to the **sheet** tab; two boxes appear there:
+Setup asks nothing. Under the code, the **Execution log** shows its progress:
+*Tabs ready* → *Hourly update installed* → *Updated: … new jobs*. Filling the
+sheet takes a minute or two. When the log says *Execution completed*, go back
+to the sheet: all tabs are filled. Done.
 
-1. **Repository:** `tarmonstart/job-search-tool` → OK
-2. **Token:** leave it empty → OK (the repository is public)
-
-The tabs are created and filled with jobs (this takes up to a minute). Done.
+If the log shows a red error instead, copy it: that's what needs fixing.
 
 ## Day to day
 

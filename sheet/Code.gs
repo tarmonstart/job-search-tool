@@ -100,17 +100,43 @@ function onOpen() {
     .createMenu('🔎 Job finder')
     .addItem('Refresh now', 'refreshNow')
     .addSeparator()
-    .addItem('Set up / change data source', 'setup')
+    .addItem('Change data source', 'changeSource')
     .addToUi();
 }
 
+// Where the crawler publishes its results. "Change data source" in the menu
+// overrides it (for a fork or a private copy).
+var DEFAULT_REPO = 'tarmonstart/job-search-tool';
+
+// Run this once from the Apps Script editor (▶ Run). It asks nothing: it makes
+// the tabs, installs the hourly update and fills the sheet. Progress and any
+// error appear in the editor's "Execution log" below the code.
 function setup() {
+  var props = PropertiesService.getDocumentProperties();
+  if (!props.getProperty('REPO')) props.setProperty('REPO', DEFAULT_REPO);
+  console.log('Data source: ' + props.getProperty('REPO'));
+  ensureTabs_();
+  console.log('Tabs ready.');
+  // One hourly check; it only rewrites the sheet when the crawler published something new.
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'checkForUpdates') ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger('checkForUpdates').timeBased().everyHours(1).create();
+  console.log('Hourly update installed. Fetching jobs…');
+  var res = sync_(true);
+  console.log(res);
+  try { SpreadsheetApp.getActive().toast(res, 'Job finder', 10); } catch (e) {}
+  if (/^Could not/.test(res)) throw new Error(res);
+  return res;
+}
+
+// Menu: point the sheet at another repository (and token, for a private one).
+function changeSource() {
   var ui = SpreadsheetApp.getUi();
   var props = PropertiesService.getDocumentProperties();
   var repo = ui.prompt(
     'Job finder: where is the data?',
-    'GitHub repository as owner/name (for example: tarmonstart/job-search-tool).\nNow: ' +
-      (props.getProperty('REPO') || 'not set'),
+    'GitHub repository as owner/name. Now: ' + (props.getProperty('REPO') || DEFAULT_REPO),
     ui.ButtonSet.OK_CANCEL
   );
   if (repo.getSelectedButton() !== ui.Button.OK) return;
@@ -126,16 +152,7 @@ function setup() {
   if (tok.getSelectedButton() === ui.Button.OK && tok.getResponseText().trim()) {
     props.setProperty('TOKEN', tok.getResponseText().trim());
   }
-
-  ensureTabs_();
-  // One hourly check; it only rewrites the sheet when the crawler published something new.
-  ScriptApp.getProjectTriggers().forEach(function (t) {
-    if (t.getHandlerFunction() === 'checkForUpdates') ScriptApp.deleteTrigger(t);
-  });
-  ScriptApp.newTrigger('checkForUpdates').timeBased().everyHours(1).create();
-
-  var res = sync_(true);
-  ui.alert('Job finder', res, ui.ButtonSet.OK);
+  ui.alert('Job finder', sync_(true), ui.ButtonSet.OK);
 }
 
 function refreshNow() {
@@ -216,8 +233,7 @@ function sync_(force) {
 
 function fetchPayload_(file) {
   var props = PropertiesService.getDocumentProperties();
-  var repo = props.getProperty('REPO');
-  if (!repo) throw new Error('No data source yet: use 🔎 Job finder → Set up.');
+  var repo = props.getProperty('REPO') || DEFAULT_REPO;
   var headers = { Accept: 'application/vnd.github.raw+json', 'X-GitHub-Api-Version': '2022-11-28' };
   var token = props.getProperty('TOKEN');
   if (token) headers.Authorization = 'Bearer ' + token;
@@ -225,7 +241,7 @@ function fetchPayload_(file) {
   var res = UrlFetchApp.fetch(url, { headers: headers, muteHttpExceptions: true });
   var code = res.getResponseCode();
   if (code === 404) throw new Error(file + ' not found in ' + repo + ' (wrong name, private repo without a token, or the crawler has not run yet).');
-  if (code === 401 || code === 403) throw new Error('GitHub refused the token (' + code + '). Make a new one and run Set up again.');
+  if (code === 401 || code === 403) throw new Error('GitHub refused the token (' + code + '). Make a new one and enter it in 🔎 Job finder → Change data source.');
   if (code !== 200) throw new Error('GitHub answered ' + code + '.');
   return JSON.parse(res.getContentText('UTF-8'));
 }
