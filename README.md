@@ -73,6 +73,16 @@ in Latvian that wants English but says nothing about Latvian.
 
 It runs right after `find-jobs.js` in the same GitHub job and writes `out/croatian.json`; `state/mojposao.json` remembers which mojposao.hr jobs were already checked.
 
+## Remote jobs from anywhere
+
+`find-remote.js` collects fully remote jobs from himalayas.app (only jobs open to people living in Latvia), We Work Remotely, RemoteOK and Remotive, posted in the last 30 days. The filter (`lib/remote/classify.js`) keeps a job only if the board allows anyone, Europe/EU/EMEA or Latvia, **and** the ad text does not take that back. Left out, with the reason counted on the About tab:
+
+- jobs only for the US, UK, Canada, Asia, LATAM… (board label, country list or job title);
+- ads that say you must live in a certain country, need US work authorisation, US working hours, or a US licence (nurses, therapists);
+- hybrid or office-day jobs, sales territories ("– West"), jobs needing a language besides English, and ads not in English.
+
+Kept jobs go to the **🌍 Remote · from anywhere** tab. "Work from" says who may apply; flags mark contract/freelance work, AI-training gigs and US companies that may not really hire abroad. It writes `out/remote.json`.
+
 ## Files
 
 ```

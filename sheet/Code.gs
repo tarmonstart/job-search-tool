@@ -18,13 +18,14 @@ var TABS = {
   t3: '🇱🇻 Latvian required',
   hr1: '🇭🇷 Croatian · from Latvia',
   hr2: '🇭🇷 Croatian · move abroad',
+  rw: '🌍 Remote · from anywhere',
   apps: '📋 My applications',
   companies: '🏢 Companies & contacts',
   archive: '🗄 Archive',
   about: 'ℹ️ About',
 };
-var JOB_TABS = ['t1', 't2', 't3', 'hr1', 'hr2', 'apps', 'archive'];
-var LIST_TABS = ['t1', 't2', 't3', 'hr1', 'hr2'];
+var JOB_TABS = ['t1', 't2', 't3', 'hr1', 'hr2', 'rw', 'apps', 'archive'];
+var LIST_TABS = ['t1', 't2', 't3', 'hr1', 'hr2', 'rw'];
 
 var STATUSES = ['New', 'Interested', 'Applied', 'Interview', 'Offer', 'Rejected', 'Not for me'];
 var APPLIED = { Applied: 1, Interview: 1, Offer: 1, Rejected: 1 };
@@ -189,18 +190,21 @@ function sync_(force) {
     // The Croatian list is optional: if it cannot be read, its tabs stay as they are.
     var hr = null;
     try { hr = fetchPayload_('out/croatian.json'); } catch (e) { console.warn('croatian.json: ' + e.message); }
-    var stamp = payload.generatedAt + '|' + (hr ? hr.generatedAt : '-');
+    // So is the remote-jobs list.
+    var rem = null;
+    try { rem = fetchPayload_('out/remote.json'); } catch (e) { console.warn('remote.json: ' + e.message); }
+    var stamp = payload.generatedAt + '|' + (hr ? hr.generatedAt : '-') + '|' + (rem ? rem.generatedAt : '-');
     var props = PropertiesService.getDocumentProperties();
     if (!force && props.getProperty('LAST_GENERATED') === stamp) return 'Already up to date.';
     if (!payload.jobs || !payload.jobs.length) return 'The crawler returned no jobs — the sheet was left as it was.';
     // Read the rows first: ensureTabs_ may rewrite headers of an older layout.
     var existing = readExisting_();
     ensureTabs_();
-    var n = writeJobs_(payload, existing, hr);
+    var n = writeJobs_(payload, existing, hr, rem);
     writeCompanies_(payload);
-    writeAbout_(payload, n, hr);
+    writeAbout_(payload, n, hr, rem);
     props.setProperty('LAST_GENERATED', stamp);
-    var total = payload.jobs.length + (hr ? hr.jobs.length : 0);
+    var total = payload.jobs.length + (hr ? hr.jobs.length : 0) + (rem ? rem.jobs.length : 0);
     return 'Updated: ' + n.newJobs + ' new job' + (n.newJobs === 1 ? '' : 's') + ', ' + total + ' open in total.';
   } catch (err) {
     console.error(err);
@@ -259,14 +263,14 @@ function readExisting_() {
   return map;
 }
 
-function writeJobs_(payload, existing, hr) {
+function writeJobs_(payload, existing, hr, rem) {
   var today = Utilities.formatDate(new Date(), 'Europe/Riga', 'yyyy-MM-dd');
-  var rows = { t1: [], t2: [], t3: [], hr1: [], hr2: [], apps: [], archive: [] };
+  var rows = { t1: [], t2: [], t3: [], hr1: [], hr2: [], rw: [], apps: [], archive: [] };
   var seen = {};
   var newJobs = 0;
-  var jobs = payload.jobs.concat(hr ? hr.jobs : []);
+  var jobs = payload.jobs.concat(hr ? hr.jobs : [], rem ? rem.jobs : []);
   var sources = {};
-  [payload, hr].forEach(function (p) { if (p) Object.keys(p.sources || {}).forEach(function (s) { sources[s] = p.sources[s]; }); });
+  [payload, hr, rem].forEach(function (p) { if (p) Object.keys(p.sources || {}).forEach(function (s) { sources[s] = p.sources[s]; }); });
 
   jobs.forEach(function (j) {
     seen[j.id] = 1;
@@ -297,6 +301,7 @@ function writeJobs_(payload, existing, hr) {
     if (failedSources[cells[C.source]] && old.tab !== 'archive') { rows[old.tab].push(cells); return; }
     // The Croatian list could not be read this time: keep its rows.
     if (!hr && /^'?hr/.test(String(cells[C.id])) && old.tab !== 'archive') { rows[old.tab].push(cells); return; }
+    if (!rem && /^'?rw/.test(String(cells[C.id])) && old.tab !== 'archive') { rows[old.tab].push(cells); return; }
     var gone = /removed from the site on (\d{4}-\d{2}-\d{2})/i.exec(String(cells[C.check]));
     var goneDate = gone ? gone[1] : today;
     if (!gone) cells[C.check] = 'Ad removed from the site on ' + today + (cells[C.check] ? '; ' + cells[C.check] : '');
@@ -321,7 +326,7 @@ function writeJobs_(payload, existing, hr) {
   rows.archive.sort(function (a, b) { return String(b[C.check]).localeCompare(String(a[C.check])); });
 
   Object.keys(rows).forEach(function (k) { writeRows_(tab_(k), rows[k], NCOL); });
-  return { newJobs: newJobs, t1: rows.t1.length, t2: rows.t2.length, t3: rows.t3.length, hr1: rows.hr1.length, hr2: rows.hr2.length, apps: rows.apps.length, archive: rows.archive.length };
+  return { newJobs: newJobs, t1: rows.t1.length, t2: rows.t2.length, t3: rows.t3.length, hr1: rows.hr1.length, hr2: rows.hr2.length, rw: rows.rw.length, apps: rows.apps.length, archive: rows.archive.length };
 }
 
 function jobCells_(j) {
@@ -438,7 +443,37 @@ function croatianAbout_(hr, n) {
   ]);
 }
 
-function writeAbout_(payload, n, hr) {
+// The remote-jobs part of the About tab.
+function remoteAbout_(rem, n) {
+  var lines = [['', ''], ['Remote jobs from anywhere', '']];
+  if (!rem) return lines.concat([['   Not available', 'The remote list could not be read this time; its tab was left as it was.']]);
+  var when = Utilities.formatDate(new Date(rem.generatedAt), 'Europe/Riga', 'yyyy-MM-dd HH:mm');
+  lines.push(['   Last collected', when + ' (Rīga time)']);
+  Object.keys(rem.sources || {}).forEach(function (s) {
+    var x = rem.sources[s];
+    lines.push(['   ' + s, x.ok ? x.ads + ' ads read, ' + (x.recent != null ? x.recent + ' from the last ' + rem.counts.maxAgeDays + ' days, ' : '') + x.kept + ' kept' : 'FAILED this run, its jobs were kept as they were']);
+  });
+  lines.push(['   🌍 Remote · from anywhere', n.rw]);
+  var dropped = rem.counts && rem.counts.dropped || {};
+  // Group "Only for USA", "Only for UK"… so the list stays short.
+  var grouped = {};
+  Object.keys(dropped).forEach(function (r) {
+    var g = /^Only for /.test(r) ? 'Only for people in another country or region (board says so)' :
+      /^Title names another place/.test(r) ? 'Title names another country or region' :
+      /another language/.test(r) ? 'Needs another language besides English' : r;
+    grouped[g] = (grouped[g] || 0) + dropped[r];
+  });
+  Object.keys(grouped).sort(function (a, b) { return grouped[b] - grouped[a]; }).forEach(function (r) {
+    lines.push(['   Left out: ' + r, grouped[r]]);
+  });
+  return lines.concat([
+    ['🌍 Remote · from anywhere', 'Fully remote jobs, posted in the last ' + rem.counts.maxAgeDays + ' days, that a person living in Latvia may take, in English. "Work from" says who may apply: Anywhere, Europe, or a list of countries that includes Latvia.'],
+    ['Left out', 'Jobs only for the US, UK, Canada and other places; ads whose text says you must live in a certain country, have US work authorisation or work US hours; hybrid jobs; jobs needing a language besides English; US-licensed health jobs; ads not in English.'],
+    ['Flags', '"Contract / freelance": you would invoice as self-employed (in Latvia: register as a self-employed person). "AI-training gig": project-based hourly work for AI companies. "US company": check they really hire abroad.'],
+  ]);
+}
+
+function writeAbout_(payload, n, hr, rem) {
   var sh = tab_('about');
   sh.clear();
   var when = Utilities.formatDate(new Date(payload.generatedAt), 'Europe/Riga', 'yyyy-MM-dd HH:mm');
@@ -464,7 +499,7 @@ function writeAbout_(payload, n, hr) {
     ['   🗄 Archive', n.archive],
     ['', ''],
     ['Jobs per category', ''],
-  ].concat(categoryCounts_(payload)).concat(croatianAbout_(hr, n)).concat([
+  ].concat(categoryCounts_(payload)).concat(croatianAbout_(hr, n)).concat(remoteAbout_(rem, n)).concat([
     ['', ''],
     ['How jobs are sorted into tabs', ''],
     ['🇬🇧 English only', 'The ad is in English, or English is the working language, and Latvian/Russian are not asked for (or are "not required").'],
@@ -494,7 +529,7 @@ function writeAbout_(payload, n, hr) {
 
 function ensureTabs_() {
   var ss = SpreadsheetApp.getActive();
-  var order = ['t1', 't2', 't3', 'hr1', 'hr2', 'apps', 'companies', 'archive', 'about'];
+  var order = ['t1', 't2', 't3', 'hr1', 'hr2', 'rw', 'apps', 'companies', 'archive', 'about'];
   order.forEach(function (k, i) {
     var sh = ss.getSheetByName(TABS[k]);
     if (!sh) {

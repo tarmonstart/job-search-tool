@@ -39,6 +39,11 @@ jobs:
         run: node find-croatian.js
         continue-on-error: true
 
+      # Fully remote jobs open to people in Latvia. Optional like the step above.
+      - name: Collect remote jobs from anywhere
+        run: node find-remote.js
+        continue-on-error: true
+
       # The caches stop the next run re-reading ads it already knows, and
       # out/jobs.json is what the Google Sheet reads. A runner is wiped after
       # every run, so they live in the repo.
@@ -46,7 +51,7 @@ jobs:
         run: |
           git config user.name "jobs-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- out/jobs.json out/jobs.csv state/cache.json state/companies.json out/croatian.json state/mojposao.json
+          git add -- out/jobs.json out/jobs.csv state/cache.json state/companies.json out/croatian.json state/mojposao.json out/remote.json
           git diff --cached --quiet || git commit -m "jobs: crawl $(date -u '+%Y-%m-%d %H:%M') UTC"
           git pull --rebase -X theirs origin main
           git push
