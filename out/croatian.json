@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-19T17:04:00.978Z",
+ "generatedAt": "2026-12-19T19:04:59.842Z",
  "sources": {
   "himalayas.app": {
    "ok": true,
@@ -8,7 +8,7 @@
   },
   "workable.com": {
    "ok": true,
-   "ads": 108,
+   "ads": 109,
    "kept": 13
   },
   "eures (europa.eu)": {
@@ -24,7 +24,7 @@
   }
  },
  "counts": {
-  "read": 209,
+  "read": 210,
   "hr1": 0,
   "hr2": 25,
   "dropped": {
@@ -33,7 +33,7 @@
    "Remote, but only from United States": 2,
    "Remote, but only from Bosnia and Herzegovina": 1,
    "Remote, but only from Ukraine": 1,
-   "Croatian is not asked for": 66,
+   "Croatian is not asked for": 67,
    "On-site, no relocation help": 3,
    "Ad in German, German needed": 52,
    "Abroad, but English not asked for": 1
