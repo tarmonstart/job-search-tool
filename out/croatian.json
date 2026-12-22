@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-22T12:41:29.387Z",
+ "generatedAt": "2026-12-22T19:21:16.451Z",
  "sources": {
   "himalayas.app": {
    "ok": true,
@@ -8,7 +8,7 @@
   },
   "workable.com": {
    "ok": true,
-   "ads": 110,
+   "ads": 114,
    "kept": 13
   },
   "eures (europa.eu)": {
@@ -18,12 +18,12 @@
   },
   "mojposao.hr": {
    "ok": true,
-   "ads": 1030,
+   "ads": 1066,
    "kept": 3
   }
  },
  "counts": {
-  "read": 228,
+  "read": 233,
   "hr1": 3,
   "hr2": 25,
   "dropped": {
@@ -32,7 +32,7 @@
    "Remote, but only from United States": 2,
    "Remote, but only from Bosnia and Herzegovina": 1,
    "Remote, but only from Ukraine": 1,
-   "Croatian is not asked for": 67,
+   "Croatian is not asked for": 71,
    "Hybrid (needs an office nearby)": 1,
    "On-site, no relocation help": 3,
    "Ad in German, German needed": 52,
@@ -40,7 +40,7 @@
    "Done in another language (title)": 7,
    "Needs another language (Slovenian)": 1,
    "Needs another language (Greek, French)": 1,
-   "Marked remote, but it is a hands-on job": 2,
+   "Marked remote, but it is a hands-on job": 3,
    "Needs another language (German)": 1
   }
  },
