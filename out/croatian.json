@@ -1,9 +1,9 @@
 {
- "generatedAt": "2026-12-25T12:10:32.431Z",
+ "generatedAt": "2026-12-25T18:44:40.117Z",
  "sources": {
   "himalayas.app": {
    "ok": true,
-   "ads": 50,
+   "ads": 51,
    "kept": 11
   },
   "workable.com": {
@@ -24,13 +24,13 @@
   }
  },
  "counts": {
-  "read": 221,
+  "read": 222,
   "hr1": 0,
   "hr2": 25,
   "dropped": {
    "Remote, but you must live in Croatia": 14,
    "Remote, but only from Romania": 2,
-   "Remote, but only from United States": 2,
+   "Remote, but only from United States": 3,
    "Remote, but only from Bosnia and Herzegovina": 1,
    "Remote, but only from Ukraine": 1,
    "Croatian is not asked for": 68,
