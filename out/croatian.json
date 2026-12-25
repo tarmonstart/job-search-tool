@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-24T18:45:15.172Z",
+ "generatedAt": "2026-12-25T12:10:32.431Z",
  "sources": {
   "himalayas.app": {
    "ok": true,
@@ -8,7 +8,7 @@
   },
   "workable.com": {
    "ok": true,
-   "ads": 114,
+   "ads": 117,
    "kept": 13
   },
   "eures (europa.eu)": {
@@ -24,7 +24,7 @@
   }
  },
  "counts": {
-  "read": 218,
+  "read": 221,
   "hr1": 0,
   "hr2": 25,
   "dropped": {
@@ -33,7 +33,7 @@
    "Remote, but only from United States": 2,
    "Remote, but only from Bosnia and Herzegovina": 1,
    "Remote, but only from Ukraine": 1,
-   "Croatian is not asked for": 67,
+   "Croatian is not asked for": 68,
    "Remote, but only from North Macedonia": 1,
    "Remote, but only from Serbia": 1,
    "Remote, but only from Slovenia": 1,
@@ -753,7 +753,7 @@
     "https://jobs.workable.com/view/rCyMPC97dBFUVusKo5wBgt/remote-croatian-speaking-customer-support-representative---work-in-sofia%2C-bulgaria-in-zagreb-at-mercier-consultancy-group",
     "https://jobs.workable.com/view/vBYheT747i7fPQSgKnhi8X/remote-croatian-speaking-customer-support-representative---work-in-sofia%2C-bulgaria-in-split-at-mercier-consultancy-group"
    ],
-   "adsCount": 10,
+   "adsCount": 12,
    "source": "workable.com",
    "companyWebsite": "http://www.mercierconsultancygroup.com",
    "summary": "Croatian Speaking Customer Support Representative About Mercier Consultancy Group Mercier Consultancy Group is a premier international recruitment firm dedicated to connecting top-tier talent with world-leading organizations in the Customer Support Services sector."
