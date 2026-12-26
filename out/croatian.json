@@ -1,19 +1,19 @@
 {
- "generatedAt": "2026-12-25T18:44:40.117Z",
+ "generatedAt": "2026-12-26T11:40:13.125Z",
  "sources": {
   "himalayas.app": {
    "ok": true,
-   "ads": 51,
+   "ads": 52,
    "kept": 11
   },
   "workable.com": {
    "ok": true,
-   "ads": 117,
+   "ads": 116,
    "kept": 13
   },
   "eures (europa.eu)": {
    "ok": true,
-   "ads": 54,
+   "ads": 56,
    "kept": 1
   },
   "mojposao.hr": {
@@ -24,16 +24,17 @@
   }
  },
  "counts": {
-  "read": 222,
+  "read": 224,
   "hr1": 0,
   "hr2": 25,
   "dropped": {
    "Remote, but you must live in Croatia": 14,
    "Remote, but only from Romania": 2,
    "Remote, but only from United States": 3,
+   "Remote, but only from United Kingdom": 1,
    "Remote, but only from Bosnia and Herzegovina": 1,
    "Remote, but only from Ukraine": 1,
-   "Croatian is not asked for": 68,
+   "Croatian is not asked for": 67,
    "Remote, but only from North Macedonia": 1,
    "Remote, but only from Serbia": 1,
    "Remote, but only from Slovenia": 1,
@@ -47,7 +48,7 @@
  },
  "jobs": [
   {
-   "id": "hra0a7376e",
+   "id": "hrb33b82f3",
    "tier": "hr2",
    "title": "Gerüstbauer/in 100% (m/w)",
    "company": "workflow.swiss GmbH",
@@ -59,7 +60,7 @@
    "salaryText": "",
    "salaryFrom": null,
    "salaryTo": null,
-   "published": "2026-12-19",
+   "published": "2026-12-26",
    "deadline": "",
    "croatian": "Required (EURES)",
    "english": "Ad in English",
@@ -76,10 +77,13 @@
    "contactSource": "",
    "otherContacts": "",
    "applyMethod": "Apply on eures (europa.eu)",
-   "applyUrl": "https://europa.eu/eures/portal/jv-se/jv-details/OWIyZjM5YTEtZmVmMi00NjdiLTg5NjYtNTBjODE0NDUyZTYwIDYx?lang=en",
-   "url": "https://europa.eu/eures/portal/jv-se/jv-details/OWIyZjM5YTEtZmVmMi00NjdiLTg5NjYtNTBjODE0NDUyZTYwIDYx?lang=en",
-   "alsoOn": [],
-   "adsCount": 1,
+   "applyUrl": "https://europa.eu/eures/portal/jv-se/jv-details/ZGUzNTU1NjEtMzY3YS00ZTVlLWFkNDMtN2Y4ZTFhZjMxZDI1IDYx?lang=en",
+   "url": "https://europa.eu/eures/portal/jv-se/jv-details/ZGUzNTU1NjEtMzY3YS00ZTVlLWFkNDMtN2Y4ZTFhZjMxZDI1IDYx?lang=en",
+   "alsoOn": [
+    "https://europa.eu/eures/portal/jv-se/jv-details/MWE3OTcwNDEtNWE3MS00ODExLThmYmYtZjYwZDFjMmY3MGJjIDYx?lang=en",
+    "https://europa.eu/eures/portal/jv-se/jv-details/OWIyZjM5YTEtZmVmMi00NjdiLTg5NjYtNTBjODE0NDUyZTYwIDYx?lang=en"
+   ],
+   "adsCount": 3,
    "source": "eures (europa.eu)",
    "companyWebsite": "",
    "summary": "Wir bieten:- Umfangreiche Sozialleistungen- Förderung, Beratung und Unterstützung der Mitarbeiter- Ein attraktives, leistungsbezogenes Gehalt- Kostenübernahme für Weiterbildungen (PSA Schulung)- Leistungsfähige Teams- Verschiedene Baustellen in verschiedenen Regionen- Wir …"
